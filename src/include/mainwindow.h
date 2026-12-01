@@ -5,7 +5,6 @@
 #include <QStandardItemModel>
 #include <QHash>
 #include <QProcess>
-#include <QTranslator>
 #include <QLineEdit>
 
 #include "appitem.h"
@@ -20,7 +19,11 @@ class ImportController;
 class LaunchController;
 class ContextMenuController;
 class EditorController;
-class CatWidget;
+class ListController;
+class PersistenceController;
+class WindowController;
+class MenuController;
+class UiBindings;
 
 class MainWindow : public QMainWindow
 {
@@ -28,6 +31,13 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
+
+    // Accessors used by extracted controllers.
+    LauncherModel *model() const { return m_model; }
+    int dirtySuppressed() const { return m_dirtySuppress; }
+    QStandardItem *currentItem() const { return m_currentItem; }
+    QString selectionCommand() const { return m_selectionCommand; }
+    bool isDirty() const;
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -53,8 +63,6 @@ private slots:
     void onSaveConfig();
     void onSaveConfigAs();
 
-    void onItemMoved(QStandardItem *item);
-
     void onLaunchApp();
     void onTreeContextMenu(const QPoint &pos);
     void onFilterChanged(const QString &text);
@@ -73,28 +81,27 @@ private:
     friend class LaunchController;
     friend class ContextMenuController;
     friend class EditorController;
+    friend class UiBindings;
 
     Ui::MainWindow *ui;
+    ListController *m_list = nullptr;
+    PersistenceController *m_persistence = nullptr;
+    WindowController *m_windowController = nullptr;
+    MenuController *m_menu = nullptr;
+    UiBindings *m_bindings = nullptr;
     LauncherModel *m_model = nullptr;      // was QStandardItemModel*
     QStandardItem *m_currentItem = nullptr;
     QHash<QString, QProcess *> m_running;
 
-    QString m_configPath;               // last loaded / saved path
-    bool    m_dirty = false;
     int     m_dirtySuppress = 0;   // >0 while applying internal updates
-    bool    m_loadingConfig = false;   // expand/collapse during load is not autosaved
-    bool    m_applyingFilter = false;  // expand/collapse during filtering is not persisted
 
     void loadConfigFile(const QString &path);   // extracted from onFileOpen
     void setDirty(bool dirty = true);
-    void saveCategoryExpansionState();
+
     bool maybeSave();                   // false when the user cancels
     bool saveCurrentConfig();           // flush editor + atomic write
 
     // helpers ------------------------------------------------------------
-    void setupModel();
-    void setupConnections();
-    void setupLanguageSubmenu();
     void retranslateCodeMenus();
 
     QStandardItem *createCategoryItem(const QString &name,
@@ -105,7 +112,6 @@ private:
     AppItem       *createAppItem(const QString &name);
 
     void updateStatus(const QString &msg);
-    bool writeConfigTo(const QString &path);
 
     static bool isScriptFile(const QString &path);
 
@@ -113,26 +119,13 @@ private:
     QStandardItem *selectedCategory() const;
 
     void switchLanguage(const QString &code);
-    QTranslator *m_appTranslator = nullptr;
-
-    CatWidget *m_cat = nullptr;
-
-    void setupIconSizeActions();
-    void setupImportSubmenu();
-    void applyIconSize(int px);
 
     void applyFixedWindowSize(bool fixed);
     void saveFreeWindowSize();
-    void updateCatVisibility();
     void updateCatWidth();
 
-    void addToRecentLists(const QString &path);
-    void rebuildRecentMenu();
 
-    QMenu *m_recentMenu = nullptr;
-    QMenu *m_languageMenu = nullptr;
-    QMenu *m_importMenu = nullptr;
-    static constexpr int kMaxRecent = 10;
+
 
     bool isBinaryValid(const QString &path) const;
     void updateBinaryIndicator(AppItem *app);
@@ -144,25 +137,8 @@ private:
     QLineEdit           *m_filterField = nullptr;
     
     void sortCategoryApps(QStandardItem *cat);
-    int  sortCategoryAppsCore(QStandardItem *cat);
     void sortAllCategories();
     void refreshSelectionStatus();
-
-    // One-level-style in-memory undo for destructive tree edits.
-    enum class UndoKind { Removed, Sorted };
-    struct UndoEntry
-    {
-        UndoKind kind = UndoKind::Sorted;
-        QStandardItem *parent = nullptr;   // Removed: original parent (null = top level)
-        int row = 0;                       // Removed: original row
-        QStandardItem *item = nullptr;     // Removed: owned while on the undo stack
-        QList<QPair<QStandardItem *, QList<QStandardItem *>>> orders; // Sorted
-        QString description;
-    };
-    void pushUndo(const UndoEntry &entry);
-    void clearUndoStack();
-    QList<UndoEntry> m_undoStack;
-    static constexpr int kMaxUndo = 20;
 
     QString m_selectionCommand;      // empty when no app is selected
 

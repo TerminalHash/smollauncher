@@ -15,6 +15,13 @@ SOURCES += $$PWD/mainwindow.cpp \
            $$PWD/platformpaths.cpp \
            $$PWD/configfile.cpp \
            $$PWD/commandline.cpp \
+           $$PWD/apputil.cpp \
+           $$PWD/listundo.cpp \
+           $$PWD/listcontroller.cpp \
+           $$PWD/persistencecontroller.cpp \
+           $$PWD/windowcontroller.cpp \
+           $$PWD/menucontroller.cpp \
+           $$PWD/uibindings.cpp \
            $$PWD/debug.cpp \
            $$PWD/terminalsettings.cpp \
            $$PWD/terminalsettingsdialog.cpp \
@@ -47,6 +54,13 @@ HEADERS += $$PWD/include/mainwindow.h \
            $$PWD/include/platformpaths.h \
            $$PWD/include/configfile.h \
            $$PWD/include/commandline.h \
+           $$PWD/include/apputil.h \
+           $$PWD/include/listundo.h \
+           $$PWD/include/listcontroller.h \
+           $$PWD/include/persistencecontroller.h \
+           $$PWD/include/windowcontroller.h \
+           $$PWD/include/menucontroller.h \
+           $$PWD/include/uibindings.h \
            $$PWD/include/debug.h \
            $$PWD/include/terminalsettings.h \
            $$PWD/include/terminalsettingsdialog.h \

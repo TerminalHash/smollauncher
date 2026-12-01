@@ -55,6 +55,8 @@ private slots:
     void removingAppCanBeUndone();
     void sortAllCategoriesCanBeUndone();
     void filterKeepsCollapseState();
+    void savedIconSizeIsAppliedWithoutRowGaps();
+    void expansionDoesNotMarkDirty();
     void freeWindowSizeIsRemembered();
     void terminalPrefixesAreCorrect();
     void terminalSettingsRoundTrip();
@@ -280,6 +282,48 @@ void EditorTest::filterKeepsCollapseState()
     filter->clear();
     QCoreApplication::processEvents();
     QVERIFY(!tree->isExpanded(category));
+}
+
+void EditorTest::savedIconSizeIsAppliedWithoutRowGaps()
+{
+    QSettings settings(m_dir.path() + QStringLiteral("/SmolLauncher.conf"),
+                       QSettings::IniFormat);
+    settings.setValue(QStringLiteral("iconSize"), 32);
+    settings.sync();
+
+    MainWindow window;
+    auto *tree = window.findChild<QTreeView *>(QStringLiteral("AppList"));
+    QVERIFY(tree);
+    QCOMPARE(tree->iconSize(), QSize(32, 32));
+    QVERIFY(tree->styleSheet().isEmpty());
+
+    auto *large = window.findChild<QAction *>(QStringLiteral("actionIconS48"));
+    QVERIFY(large);
+    large->trigger();
+    QCOMPARE(tree->iconSize(), QSize(48, 48));
+    QVERIFY(tree->styleSheet().isEmpty());
+}
+
+void EditorTest::expansionDoesNotMarkDirty()
+{
+    MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
+
+    auto *tree = window.findChild<QTreeView *>(QStringLiteral("AppList"));
+    QVERIFY(tree);
+    QVERIFY(!window.isDirty());
+
+    const QModelIndex category = tree->model()->index(0, 0);
+    QVERIFY(category.isValid());
+
+    tree->collapse(category);
+    QCoreApplication::processEvents();
+    QVERIFY(!window.isDirty());
+
+    tree->expand(category);
+    QCoreApplication::processEvents();
+    QVERIFY(!window.isDirty());
 }
 
 void EditorTest::freeWindowSizeIsRemembered()
