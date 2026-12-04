@@ -1,0 +1,68 @@
+name: Arch package
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+        with:
+          # pkgver() counts commits, so the full history is needed.
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel git qt6-base qt6-svg qt6-tools tomlplusplus
+
+      - name: Prepare PKGBUILD
+        run: |
+          cp packaging/arch/PKGBUILD .
+          cp packaging/arch/smollauncher.desktop .
+          cp packaging/arch/smollauncher.png .
+          # Build the checked-out commit instead of cloning the upstream
+          # repository, so pull requests are actually tested.
+          src="smollauncher::git+file://$GITHUB_WORKSPACE"
+          sed -i "s|'git+https://github.com/TerminalHash/smollauncher'|\"$src\"|" PKGBUILD
+          grep -Fq "$src" PKGBUILD
+          sed -n '/^source=(/,/^)/p' PKGBUILD
+
+      - name: Build package
+        run: |
+          useradd -m -U builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          runuser -u builder -- bash -lc \
+            "cd '$GITHUB_WORKSPACE' && MAKEFLAGS='-j$(nproc)' makepkg --noconfirm --nodeps --cleanbuild"
+
+      - name: Verify package
+        run: |
+          pacman -Qip ./*.pkg.tar.zst
+          pacman -Qlp ./*.pkg.tar.zst
+          pacman -U --noconfirm ./*.pkg.tar.zst
+          set +e
+          QT_QPA_PLATFORM=offscreen timeout 5 smollauncher
+          rc=$?
+          set -e
+          # 124 means the launcher stayed running until the timeout, which is
+          # what a successful headless start looks like.
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then exit "$rc"; fi
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: smollauncher-arch
+          path: ./*.pkg.tar.zst
+          if-no-files-found: error

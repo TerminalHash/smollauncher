@@ -1,0 +1,80 @@
+name: Windows
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+
+      # Qt 6.12.x MinGW binaries are built with MinGW-w64 15.1.0 (MSVCRT).
+      # Use the matching tools_mingw1510 kit so the compiler and Qt runtime
+      # agree; mixing in a different MinGW/UCRT toolchain can produce an
+      # executable that loads under Wine but fails on real Windows.
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+          arch: 'win64_mingw'
+          modules: 'qtsvg'
+          tools: 'tools_mingw1510'
+          cache: true
+
+      - name: Fetch toml++
+        run: |
+          git clone --depth 1 --branch v3.4.0 https://github.com/marzer/tomlplusplus.git "$env:RUNNER_TEMP\tomlplusplus"
+          $include = (Join-Path $env:RUNNER_TEMP 'tomlplusplus\include').Replace('\', '/')
+          "TOMLPLUSPLUS_INCLUDE=$include" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Set-Location build
+          qmake ..\SmolLauncher.pro
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          mingw32-make -j$env:NUMBER_OF_PROCESSORS
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test
+        run: |
+          New-Item -ItemType Directory -Force build\tests | Out-Null
+          Set-Location build\tests
+          qmake ..\..\tests\tests.pro
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          mingw32-make -j$env:NUMBER_OF_PROCESSORS
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          foreach ($name in @('desktopentry', 'commandline', 'configfile', 'editor')) {
+            & ".\$name\tst_$name.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Deploy Qt runtime
+        run: |
+          New-Item -ItemType Directory -Force dist-windows | Out-Null
+          Copy-Item build\smollauncher.exe dist-windows\
+          Copy-Item README.md, LICENSE dist-windows\
+          windeployqt --release --compiler-runtime --dir dist-windows dist-windows\smollauncher.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: smollauncher-windows
+          path: dist-windows
+          if-no-files-found: error
