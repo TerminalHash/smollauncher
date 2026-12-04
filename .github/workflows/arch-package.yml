@@ -30,25 +30,32 @@ jobs:
 
       - name: Prepare PKGBUILD
         run: |
-          cp packaging/arch/PKGBUILD .
-          cp packaging/arch/smollauncher.desktop .
-          cp packaging/arch/smollauncher.png .
+          mkdir -p pkgbuild
+          cp packaging/arch/PKGBUILD \
+             packaging/arch/smollauncher.desktop \
+             packaging/arch/smollauncher.png \
+             pkgbuild/
           # Build the checked-out commit instead of cloning the upstream
           # repository, so pull requests are actually tested.
           src="smollauncher::git+file://$GITHUB_WORKSPACE"
-          sed -i "s|'git+https://github.com/TerminalHash/smollauncher'|\"$src\"|" PKGBUILD
-          grep -Fq "$src" PKGBUILD
-          sed -n '/^source=(/,/^)/p' PKGBUILD
+          sed -i "s|'git+https://github.com/TerminalHash/smollauncher'|\"$src\"|" pkgbuild/PKGBUILD
+          grep -Fq "$src" pkgbuild/PKGBUILD
+          sed -n '/^source=(/,/^)/p' pkgbuild/PKGBUILD
 
       - name: Build package
         run: |
+          # Build outside the checkout: makepkg uses ./src as its work
+          # directory, which would collide with the project's src/ tree.
           useradd -m -U builder
-          chown -R builder:builder "$GITHUB_WORKSPACE"
-          runuser -u builder -- bash -lc \
-            "cd '$GITHUB_WORKSPACE' && MAKEFLAGS='-j$(nproc)' makepkg --noconfirm --nodeps --cleanbuild"
+          chmod -R a+rX "$GITHUB_WORKSPACE"
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
+          chown -R builder:builder "$GITHUB_WORKSPACE/pkgbuild"
+          runuser -u builder -- env HOME=/home/builder bash -c \
+            "cd '$GITHUB_WORKSPACE/pkgbuild' && MAKEFLAGS='-j$(nproc)' makepkg --noconfirm --nodeps --cleanbuild"
 
       - name: Verify package
         run: |
+          cd pkgbuild
           pacman -Qip ./*.pkg.tar.zst
           pacman -Qlp ./*.pkg.tar.zst
           pacman -U --noconfirm ./*.pkg.tar.zst
@@ -64,5 +71,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: smollauncher-arch
-          path: ./*.pkg.tar.zst
+          path: pkgbuild/*.pkg.tar.zst
           if-no-files-found: error

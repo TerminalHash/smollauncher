@@ -30,8 +30,12 @@ jobs:
         with:
           version: '6.12.1'
           arch: 'win64_mingw'
-          modules: 'qtsvg'
-          tools: 'tools_mingw1510'
+          # aqtinstall 3.3.0 (the action default) does not understand the
+          # per-architecture Windows repositories introduced in Qt 6.11
+          # (qt6_6121_mingw/). Pin the upstream fix; QtSvg is part of the
+          # base package, so it must not be requested as a module.
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall@f577008ecefe093928eef96ef44dbe198741b48f'
+          tools: 'tools_mingw1510,qt.tools.win64_mingw1510'
           cache: true
 
       - name: Fetch toml++
