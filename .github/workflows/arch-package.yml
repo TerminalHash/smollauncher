@@ -79,8 +79,9 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           if [ "$GITHUB_REF_TYPE" != "tag" ]; then version="dev-$GITHUB_RUN_NUMBER"; fi
           mkdir -p dist
-          cp pkgbuild/*.pkg.tar.zst \
-             "dist/smollauncher-${version}-x86_64.pkg.tar.zst"
+          pkg=$(find pkgbuild -maxdepth 1 -name '*.pkg.tar.zst' \
+                ! -name '*-debug-*' -print -quit)
+          cp "$pkg" "dist/smollauncher-${version}-x86_64.pkg.tar.zst"
 
       - name: Upload package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
