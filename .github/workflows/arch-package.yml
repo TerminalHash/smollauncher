@@ -1,6 +1,7 @@
 name: Arch package
 
 on:
+  workflow_call:
   push:
     branches: [main, master]
   pull_request:
@@ -73,9 +74,17 @@ jobs:
           # what a successful headless start looks like.
           if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then exit "$rc"; fi
 
+      - name: Name release asset
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then version="dev-$GITHUB_RUN_NUMBER"; fi
+          mkdir -p dist
+          cp pkgbuild/*.pkg.tar.zst \
+             "dist/smollauncher-${version}-x86_64.pkg.tar.zst"
+
       - name: Upload package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: smollauncher-arch
-          path: pkgbuild/*.pkg.tar.zst
+          path: dist/*.pkg.tar.zst
           if-no-files-found: error

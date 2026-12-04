@@ -1,6 +1,7 @@
 name: Windows
 
 on:
+  workflow_call:
   push:
     branches: [main, master]
   pull_request:
@@ -78,9 +79,17 @@ jobs:
           windeployqt --release --compiler-runtime --dir dist-windows dist-windows\smollauncher.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          # Name the release asset after the tag (v1.2.2 -> 1.2.2); branch
+          # builds get a dev name so they cannot overwrite a release.
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          if ($env:GITHUB_REF_TYPE -ne 'tag') { $version = "dev-$env:GITHUB_RUN_NUMBER" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path dist-windows\* `
+            -DestinationPath "dist\smollauncher-$version-windows-x86_64.zip" -Force
+
       - name: Upload portable build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: smollauncher-windows
-          path: dist-windows
+          path: dist/*.zip
           if-no-files-found: error
