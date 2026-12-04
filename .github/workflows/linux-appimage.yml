@@ -109,7 +109,9 @@ jobs:
             --plugin qt \
             --output appimage
           for f in SmolLauncher-*.AppImage smollauncher-*.AppImage; do
-            if [ -e "$f" ]; then mv "$f" SmolLauncher-x86_64.AppImage; fi
+            if [ -e "$f" ] && [ "$f" != "SmolLauncher-x86_64.AppImage" ]; then
+              mv "$f" SmolLauncher-x86_64.AppImage
+            fi
           done
           test -x SmolLauncher-x86_64.AppImage
 
