@@ -5,6 +5,11 @@ QT += core gui widgets svg sql
 CONFIG += c++17
 INCLUDEPATH += $$PWD
 
+# Optional location for header-only toml++; the build scripts set this on
+# Windows, where vcpkg/Qt install it outside the compiler's default path.
+SL_TOML_INCLUDE = $$(TOMLPLUSPLUS_INCLUDE)
+!isEmpty(SL_TOML_INCLUDE): INCLUDEPATH += $$SL_TOML_INCLUDE
+
 SOURCES += $$PWD/mainwindow.cpp \
            $$PWD/categorypane.cpp \
            $$PWD/catwidget.cpp \
@@ -97,3 +102,10 @@ TRANSLATIONS += $$PWD/../i18n/smollauncher_ru.ts
 CONFIG += lrelease embed_translations
 
 RESOURCES += $$PWD/../resources.qrc
+
+# Windows Start Menu import: resolves .lnk shortcuts through the shell.
+win32 {
+    SOURCES += $$PWD/windowsmenuscanner.cpp
+    HEADERS += $$PWD/include/windowsmenuscanner.h
+    LIBS    += -lole32 -luuid -lshell32
+}

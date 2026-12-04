@@ -13,8 +13,10 @@
 #include <QComboBox>
 #include <QFile>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPushButton>
 #include <QSettings>
+#include <QShortcut>
 #include <QStandardItemModel>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -53,6 +55,9 @@ private slots:
     void languageChangeKeepsEditorPaths();
     void removingEnvVarUpdatesEntry();
     void removingAppCanBeUndone();
+    void removalSelectsNextApp();
+    void russianMenusAreRetranslated();
+    void runtimeLanguageSwitchUpdatesMenus();
     void sortAllCategoriesCanBeUndone();
     void filterKeepsCollapseState();
     void savedIconSizeIsAppliedWithoutRowGaps();
@@ -185,16 +190,94 @@ void EditorTest::removingAppCanBeUndone()
     QCOMPARE(category->rowCount(), before);
     QCOMPARE(app->parent(), category);
 
-    // Same via the tree shortcut, which is how users reach it.
+    // Same via the tree shortcut, which is how users reach it. Activate the
+    // shortcut object directly: synthetic key events need an active window,
+    // and the offscreen platform on Windows does not provide one.
     const int beforeShortcut = category->rowCount();
     QVERIFY(QMetaObject::invokeMethod(&window, "onRemoveFromList",
                                       Qt::DirectConnection));
     auto *tree = window.findChild<QTreeView *>(QStringLiteral("AppList"));
     QVERIFY(tree);
-    tree->setFocus();
-    QTest::keyClick(tree, Qt::Key_Z, Qt::ControlModifier);
+    QShortcut *undoShortcut = nullptr;
+    for (QShortcut *shortcut : tree->findChildren<QShortcut *>()) {
+        if (shortcut->key() == QKeySequence(QKeySequence::Undo)) {
+            undoShortcut = shortcut;
+            break;
+        }
+    }
+    QVERIFY(undoShortcut);
+    QVERIFY(undoShortcut->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(undoShortcut, "activated"));
     QCoreApplication::processEvents();
     QCOMPARE(category->rowCount(), beforeShortcut);
+}
+
+void EditorTest::removalSelectsNextApp()
+{
+    MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
+    QVERIFY(selectFirstApp(window));
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "onRemoveFromList",
+                                      Qt::DirectConnection));
+    QCoreApplication::processEvents();
+
+    auto *name = window.findChild<QLineEdit *>(QStringLiteral("AppNameField"));
+    QVERIFY(name);
+    QCOMPARE(name->text(), QStringLiteral("Game B"));
+}
+
+void EditorTest::russianMenusAreRetranslated()
+{
+    QSettings settings(m_dir.path() + QStringLiteral("/SmolLauncher.conf"),
+                       QSettings::IniFormat);
+    settings.setValue(QStringLiteral("language"), QStringLiteral("ru"));
+    settings.sync();
+
+    MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
+    auto *imports = window.findChild<QAction *>(QStringLiteral("actionImportApps"));
+    auto *language = window.findChild<QAction *>(QStringLiteral("actionLanguage"));
+    QVERIFY(imports);
+    QVERIFY(language);
+    QVERIFY(imports->menu());
+    QVERIFY(language->menu());
+
+    QCOMPARE(imports->menu()->title(), QString::fromUtf8("Импортировать игры"));
+    QCOMPARE(language->menu()->title(), QString::fromUtf8("Язык"));
+    QVERIFY(!imports->menu()->actions().isEmpty());
+    QCOMPARE(imports->menu()->actions().first()->text(),
+             QString::fromUtf8("Steam..."));
+}
+
+void EditorTest::runtimeLanguageSwitchUpdatesMenus()
+{
+    MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
+
+    auto *language = window.findChild<QAction *>(QStringLiteral("actionLanguage"));
+    auto *imports = window.findChild<QAction *>(QStringLiteral("actionImportApps"));
+    QVERIFY(language);
+    QVERIFY(language->menu());
+    QVERIFY(imports);
+    QVERIFY(imports->menu());
+
+    QAction *russian = nullptr;
+    for (QAction *action : language->menu()->actions()) {
+        if (action->data().toString() == QLatin1String("ru")) {
+            russian = action;
+            break;
+        }
+    }
+    QVERIFY(russian);
+    russian->trigger();
+    QCoreApplication::processEvents();
+
+    QCOMPARE(imports->menu()->title(), QString::fromUtf8("Импортировать игры"));
+    QCOMPARE(language->menu()->title(), QString::fromUtf8("Язык"));
 }
 
 void EditorTest::sortAllCategoriesCanBeUndone()

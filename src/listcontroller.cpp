@@ -206,7 +206,7 @@ void ListController::addFromDesktop()
     if (dlg.exec() != QDialog::Accepted) return;
 
     const DesktopEntry e = dlg.selected();
-    if (e.exec.isEmpty()) return;
+    if (e.program.isEmpty()) return;
 
     if (!e.id.isEmpty()) {
         for (int i = 0; i < m_model->rowCount(); ++i) {

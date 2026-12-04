@@ -1,6 +1,10 @@
 #include "include/desktoppickerdialog.h"
 #include "ui_desktoppickerdialog.h"
 
+#ifdef Q_OS_WIN
+#  include "include/windowsmenuscanner.h"
+#endif
+
 #include <QDialogButtonBox>
 #include <QIcon>
 #include <QLineEdit>
@@ -40,7 +44,11 @@ DesktopPickerDialog::~DesktopPickerDialog()
 
 void DesktopPickerDialog::populate()
 {
+#ifdef Q_OS_WIN
+    m_entries = WindowsMenuScanner::scan();
+#else
     m_entries = DesktopEntryScanner::scan();
+#endif
 
     for (int i = 0; i < m_entries.size(); ++i) {
         const DesktopEntry &e = m_entries[i];

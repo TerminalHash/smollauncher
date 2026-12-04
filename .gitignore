@@ -4,6 +4,7 @@ Makefile.*
 *.o
 moc_*
 qrc_*
+qmake_*.qrc
 ui_*
 .qmake.stash
 
@@ -17,3 +18,8 @@ tests/smollauncher_tests
 # Build directories
 build/
 build-*/
+dist-windows/
+
+# Release archives
+smollauncher-*-windows-*.zip
+dist-windows*.tar.gz

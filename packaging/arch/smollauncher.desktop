@@ -4,3 +4,6 @@ Comment=Lightweight application management tool
 Exec=/usr/bin/smollauncher
 Icon=/usr/share/pixmaps/smollauncher.png
 Type=Application
+Categories=Utility;
+Keywords=launcher;game;manager;
+Terminal=false

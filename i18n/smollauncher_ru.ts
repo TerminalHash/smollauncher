@@ -992,7 +992,7 @@ Would you like to scan a folder manually instead?
         <location filename="../src/importers/importcontroller.cpp" line="458"/>
         <source>Prism Launcher was not found on this system.
 Imported entries would not be able to launch.</source>
-        <translation>Prism Launcher не был найден в системе, 
+        <translation>Prism Launcher не был найден в системе,
 импортированные сборки не получится запустить.</translation>
     </message>
     <message>

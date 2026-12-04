@@ -1,6 +1,9 @@
 #include <QtTest>
 #include "include/desktopentry.h"
 
+#include <QFile>
+#include <QTemporaryDir>
+
 class DesktopEntryTest : public QObject
 {
     Q_OBJECT
@@ -8,6 +11,7 @@ private slots:
     void splitsQuotedAndEscapedArguments();
     void keepsEmptyQuotedArgument();
     void escapesPercentBeforeRemovingFieldCodes();
+    void acceptsAbsoluteIconPaths();
 };
 
 static QStringList split(const QString &raw, QString *program = nullptr)
@@ -53,6 +57,25 @@ void DesktopEntryTest::escapesPercentBeforeRemovingFieldCodes()
 
     QCOMPARE(program, QStringLiteral("foo"));
     QCOMPARE(args, QStringList({ QStringLiteral("%f") }));
+}
+
+void DesktopEntryTest::acceptsAbsoluteIconPaths()
+{
+    // Windows Start Menu import writes an already resolved PNG path into
+    // DesktopEntry::icon; the resolver must accept it instead of treating it
+    // as a theme icon name.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString icon = dir.filePath(QStringLiteral("icon.png"));
+    QFile file(icon);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("x");
+    file.close();
+
+    QCOMPARE(DesktopEntryScanner::resolveIconName(icon), icon);
+    QCOMPARE(DesktopEntryScanner::resolveIconName(
+                 dir.filePath(QStringLiteral("missing.png"))),
+             QString());
 }
 
 QTEST_MAIN(DesktopEntryTest)

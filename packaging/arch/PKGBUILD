@@ -7,8 +7,8 @@ pkgdesc="Simple and not overloaded application manager."
 arch=(x86_64 i686)
 url="https://terminalhash.deadsoftware.ru/"
 license=('GPL3')
-depends=(tomlplusplus qt6-base qt6-svg qt6-tools)
-makedepends=(git gcc)
+depends=(qt6-base qt6-svg)
+makedepends=(git gcc qt6-tools tomlplusplus)
 provides=(smollauncher)
 source=(
   'git+https://github.com/TerminalHash/smollauncher'
@@ -17,7 +17,7 @@ source=(
 )
 sha256sums=(
   'SKIP'
-  'd17fea637dc381d67176196a9b9053b4ea8927fa6362c6a3e447202c3345c18e'
+  '6bbb848ca9e473ae2294cdaf576c6c407f0840f9011425963e34418bd6ab3dd9'
   'bf90be4cd7b67223af89b8f7e14a0a92707402e6e814068580ec47f009829f0e'
 )
 

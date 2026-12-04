@@ -201,6 +201,7 @@ void PersistenceController::load(const QString &path)
     m_list->clearUndoHistory();
     emit filterClearRequested();
     emit clearEditorRequested();
+    emit selectionResetRequested();
 
     auto *model = m_list->model();
     model->clear();
@@ -358,6 +359,7 @@ void PersistenceController::newList()
 
     emit clearEditorRequested();
     emit filterClearRequested();
+    emit selectionResetRequested();
     m_list->clearUndoHistory();
 
     auto *model = m_list->model();

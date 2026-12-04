@@ -40,6 +40,7 @@ signals:
     void flushEditorRequested(const QString &reason);
     void clearEditorRequested();
     void filterClearRequested();
+    void selectionResetRequested();
     void expansionRequested(QStandardItem *category, bool expanded);
 
 private:

@@ -8,13 +8,15 @@
 
 struct DesktopEntry
 {
-    QString id;                 // filename without .desktop
-    QString desktopFilePath;    // absolute path to the .desktop file
+    // Filename without .desktop, or the absolute .lnk path on Windows.
+    QString id;
+    QString desktopFilePath;    // absolute path to the source entry
     QString name;
     QString comment;
     QString exec;               // raw Exec= value
     QString tryExec;
-    QString icon;               // raw Icon= value (name or path)
+    QString icon;               // Icon= value (name or path), or a resolved
+                                // PNG path from the Windows scanner
     QString path;               // working directory
     QStringList categories;
     bool terminal  = false;

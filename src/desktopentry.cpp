@@ -12,8 +12,12 @@
 QString DesktopEntryScanner::resolveIconName(const QString &name)
 {
     if (name.isEmpty()) return {};
-    if (name.startsWith('/'))
-        return QFileInfo::exists(name) ? name : QString();
+
+    // Absolute paths are already resolved (Windows Start Menu import writes
+    // its extracted PNG there; Linux entries can also name a file directly).
+    const QFileInfo info(name);
+    if (info.isAbsolute())
+        return info.exists() ? name : QString();
 
     static const QStringList themes = {
         "hicolor", "Adwaita", "breeze", "breeze-dark",

@@ -158,6 +158,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_persistence, &PersistenceController::filterClearRequested, this, [this]{
         ui->searchField->clear();
     });
+    connect(m_persistence, &PersistenceController::selectionResetRequested, this, [this]{
+        m_selectionCommand.clear();
+        ui->statusbar->clearMessage();
+    });
     connect(m_persistence, &PersistenceController::expansionRequested, this,
             [this](QStandardItem *cat, bool expanded){
         const QModelIndex proxy = m_list->toProxy(cat->index());
