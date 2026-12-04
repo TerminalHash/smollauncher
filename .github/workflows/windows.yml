@@ -50,7 +50,8 @@ jobs:
           Set-Location build
           qmake ..\SmolLauncher.pro
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          mingw32-make -j$([Environment]::ProcessorCount)
+          $jobs = "--jobs=$([Environment]::ProcessorCount)"
+          mingw32-make $jobs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Test
@@ -59,7 +60,8 @@ jobs:
           Set-Location build\tests
           qmake ..\..\tests\tests.pro
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          mingw32-make -j$([Environment]::ProcessorCount)
+          $jobs = "--jobs=$([Environment]::ProcessorCount)"
+          mingw32-make $jobs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $env:QT_QPA_PLATFORM = 'offscreen'
