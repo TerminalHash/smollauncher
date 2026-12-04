@@ -1,7 +1,7 @@
 # Maintainer: Dmitry Lyashuk <lyashuk.voxx at gmail dot com>
 pkgname=smollauncher-git
-pkgver=1.2.2
-_pkgver_base=1.2.2
+pkgver=1.2.3
+_pkgver_base=1.2.3
 pkgrel=1
 pkgdesc="Simple and not overloaded application manager."
 arch=(x86_64 i686)
