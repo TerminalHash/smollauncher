@@ -20,6 +20,7 @@
 #include <QStandardItemModel>
 #include <QTableWidget>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QTreeView>
 
 namespace {
@@ -62,6 +63,7 @@ private slots:
     void filterKeepsCollapseState();
     void savedIconSizeIsAppliedWithoutRowGaps();
     void expansionDoesNotMarkDirty();
+    void contextMenuIsWired();
     void freeWindowSizeIsRemembered();
     void terminalPrefixesAreCorrect();
     void terminalSettingsRoundTrip();
@@ -407,6 +409,44 @@ void EditorTest::expansionDoesNotMarkDirty()
     tree->expand(category);
     QCoreApplication::processEvents();
     QVERIFY(!window.isDirty());
+}
+
+void EditorTest::contextMenuIsWired()
+{
+    MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
+
+    auto *tree = window.findChild<QTreeView *>(QStringLiteral("AppList"));
+    QVERIFY(tree);
+    QCOMPARE(tree->contextMenuPolicy(), Qt::CustomContextMenu);
+    QVERIFY(selectFirstApp(window));
+
+    // Close the popup as soon as it appears so exec() returns.
+    bool sawLaunchAction = false;
+    QTimer poll;
+    poll.setInterval(10);
+    QObject::connect(&poll, &QTimer::timeout, [&]{
+        auto *popup = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        if (!popup)
+            return;
+        for (QAction *act : popup->actions()) {
+            if (act->text() == QLatin1String("Launch"))
+                sawLaunchAction = true;
+        }
+        popup->close();
+        poll.stop();
+    });
+    QTimer::singleShot(2000, &poll, &QTimer::stop);
+    poll.start();
+
+    const QRect rect = tree->visualRect(tree->currentIndex());
+    QVERIFY(rect.isValid());
+    QMetaObject::invokeMethod(tree, "customContextMenuRequested",
+                              Q_ARG(QPoint, rect.center()));
+    poll.stop();
+
+    QVERIFY(sawLaunchAction);
 }
 
 void EditorTest::freeWindowSizeIsRemembered()

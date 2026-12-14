@@ -38,7 +38,7 @@ int main(int argc, char *argv[])
     QApplication a(argc, argv);
     QApplication::setApplicationName("SmolLauncher");
     QApplication::setOrganizationName("org.th.SmolLauncher");
-    QApplication::setApplicationVersion("1.2.3");
+    QApplication::setApplicationVersion("1.2.4");
 
     selectIconTheme();
 

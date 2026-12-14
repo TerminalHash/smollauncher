@@ -108,6 +108,11 @@ void UiBindings::setup()
             m_window, &MainWindow::onTreeSelectionChanged);
     connect(m_ui->AppList, &QTreeView::doubleClicked, m_window,
             &MainWindow::onTreeDoubleClicked);
+    // The .ui file disables Qt's default tree menu; restore the custom policy
+    // and wire the right-click signal to the context menu controller.
+    m_ui->AppList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_ui->AppList, &QTreeView::customContextMenuRequested,
+            m_window, &MainWindow::onTreeContextMenu);
 
     // ---- menu actions ----------------------------------------------------
     connect(m_ui->actionFile, &QAction::triggered, m_window, &MainWindow::onFileOpen);
